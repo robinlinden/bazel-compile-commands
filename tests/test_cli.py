@@ -1,6 +1,10 @@
 import pytest
 
-from bazel_compile_commands.cli import _action_to_compile_command, _parse_args
+from bazel_compile_commands.cli import (
+    _action_to_compile_command,
+    _aquery_expression,
+    _parse_args,
+)
 
 
 # Parametrized test for action to compile command for both Linux and MSVC:
@@ -130,6 +134,23 @@ def test_parse_args_accepts_aquery_args_after_separator():
 def test_parse_args_allows_no_aquery_args():
     args = _parse_args([])
     assert args.aquery_args == []
+    assert args.targets is None
+
+
+def test_parse_args_accepts_targets_before_aquery_args():
+    args = _parse_args(["--targets", "//foo", "//bar", "--", "--config=myconfig"])
+    assert args.targets == ["//foo", "//bar"]
+    assert args.aquery_args == ["--config=myconfig"]
+
+
+def test_aquery_expression_defaults_to_all_targets():
+    assert _aquery_expression(None) == 'mnemonic("CppCompile", deps(...))'
+
+
+def test_aquery_expression_uses_requested_targets():
+    assert _aquery_expression(["//foo", "//bar"]) == (
+        'mnemonic("CppCompile", deps(set(//foo //bar)))'
+    )
 
 
 def test_parse_args_requires_separator_for_aquery_args():

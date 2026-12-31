@@ -31,3 +31,12 @@ You can pass additional arguments to `bazel aquery` after `--`:
 ```bash
 bccommand -- --config=myconfig
 ```
+
+### Selecting Targets
+
+By default, compile commands are generated for all targets in the workspace.
+Use `--targets` to select one or more Bazel targets and their dependencies:
+
+```bash
+bccommand --targets //app:main //library:core
+```
