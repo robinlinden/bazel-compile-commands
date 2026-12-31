@@ -89,7 +89,12 @@ def _action_to_compile_command(project_root, workspace_name, action):
 def _parse_args(argv):
     parser = argparse.ArgumentParser(
         description="Generate compile_commands.json from a Bazel workspace.",
-        usage="%(prog)s [-h] [-- [aquery_args...]]",
+        usage="%(prog)s [-h] [--targets target [target ...]] [-- [aquery_args...]]",
+    )
+    parser.add_argument(
+        "--targets",
+        nargs="+",
+        help="targets to include (default: `...`)",
     )
     parser.add_argument(
         "aquery_args",
@@ -99,13 +104,18 @@ def _parse_args(argv):
 
     args = parser.parse_args(argv)
 
-    if args.aquery_args and argv[0] != "--":
+    if args.aquery_args and args.aquery_args[0] != "--":
         parser.error("aquery arguments must be preceded by '--'")
 
     if args.aquery_args and args.aquery_args[0] == "--":
         args.aquery_args = args.aquery_args[1:]
 
     return args
+
+
+def _aquery_expression(targets):
+    target_expression = "..." if not targets else f"set({' '.join(targets)})"
+    return f'mnemonic("CppCompile", deps({target_expression}))'
 
 
 def main():
@@ -139,7 +149,7 @@ def main():
         # Allow the user to pass additional arguments, e.g. if they want a
         # --config or whatever.
         *args.aquery_args,
-        'mnemonic("CppCompile", deps(...))',
+        _aquery_expression(args.targets),
     ]
 
     print(f"Running '{' '.join(command)}'", file=sys.stderr)
